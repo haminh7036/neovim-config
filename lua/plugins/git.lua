@@ -50,7 +50,14 @@ return {
     version = "*",
     event = { "BufReadPre", "BufNewFile" },
     opts = {
-      default_mappings = true,
+      default_mappings = {
+        ours = "<leader>gco",
+        theirs = "<leader>gct",
+        none = "<leader>gc0",
+        both = "<leader>gcb",
+        next = "]x",
+        prev = "[x",
+      },
       default_commands = true,
       -- Plugin gọi vim.diagnostic.disable() đã bị xóa ở Neovim 0.12 → lỗi mỗi lần redraw.
       -- Tắt option này, tự ẩn diagnostics qua User autocmd trong config bên dưới.
@@ -63,13 +70,35 @@ return {
     config = function(_, opts)
       require("git-conflict").setup(opts)
       local group = vim.api.nvim_create_augroup("GitConflictDiagnostics", { clear = true })
-      for event, enabled in pairs({ GitConflictDetected = false, GitConflictResolved = true }) do
-        vim.api.nvim_create_autocmd("User", {
-          group = group,
-          pattern = event,
-          callback = function() vim.diagnostic.enable(enabled, { bufnr = vim.api.nvim_get_current_buf() }) end,
-        })
-      end
+
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "GitConflictDetected",
+        callback = function()
+          local bufnr = vim.api.nvim_get_current_buf()
+          vim.diagnostic.enable(false, { bufnr = bufnr })
+          vim.keymap.set("n", "<leader>gcn", "<cmd>GitConflictNextConflict<cr>", { buffer = bufnr, desc = "Git Conflict: Next Conflict" })
+          vim.keymap.set("n", "<leader>gcp", "<cmd>GitConflictPrevConflict<cr>", { buffer = bufnr, desc = "Git Conflict: Previous Conflict" })
+          local ok, wk = pcall(require, "which-key")
+          if ok then
+            wk.add({ { "<leader>gc", group = "Conflict", buffer = bufnr } })
+          end
+        end,
+      })
+
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "GitConflictResolved",
+        callback = function()
+          local bufnr = vim.api.nvim_get_current_buf()
+          vim.diagnostic.enable(true, { bufnr = bufnr })
+          local maps = { "<leader>gco", "<leader>gct", "<leader>gcb", "<leader>gc0", "<leader>gcn", "<leader>gcp", "]x", "[x" }
+          for _, lhs in ipairs(maps) do
+            pcall(vim.keymap.del, "n", lhs, { buffer = bufnr })
+            pcall(vim.keymap.del, "v", lhs, { buffer = bufnr })
+          end
+        end,
+      })
     end,
   },
 

@@ -198,8 +198,9 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 | `Space + gD` | Mở Diffview toàn bộ dự án | Normal |
 | `Space + gh` | Xem lịch sử commit của file (`DiffviewFileHistory`) | Normal |
 | `]x` / `[x` | Di chuyển đến conflict kế tiếp / trước đó (chỉ trong file có conflict) | Normal |
-| `co` / `ct` | Giữ phần ours (HEAD) / theirs (incoming) của conflict tại con trỏ | Normal, Visual |
-| `cb` / `c0` | Giữ cả hai phần / bỏ cả hai phần của conflict tại con trỏ | Normal, Visual |
+| `Space + gcn` / `Space + gcp` | Di chuyển đến conflict kế tiếp / trước đó (chỉ trong file có conflict) | Normal |
+| `Space + gco` / `Space + gct` | Giữ phần ours (HEAD) / theirs (incoming) của conflict tại con trỏ (chỉ trong file có conflict) | Normal, Visual |
+| `Space + gcb` / `Space + gc0` | Giữ cả hai phần / bỏ cả hai phần của conflict tại con trỏ (chỉ trong file có conflict) | Normal, Visual |
 | `Space + qs` | Khôi phục session của thư mục hiện tại | Normal |
 | `Space + ql` | Khôi phục session gần nhất | Normal |
 | `Space + qd` | Đóng phiên làm việc mà không lưu session | Normal |
