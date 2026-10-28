@@ -17,7 +17,7 @@ return {
         -- Tải các phím tắt mặc định của nvim-tree
         api.config.mappings.default_on_attach(bufnr)
 
-        -- Đọc thư mục gốc động: project.nvim có thể đổi cwd trong lúc chạy,
+        -- Đọc thư mục gốc động: root.lua có thể đổi cwd theo file đang mở,
         -- nên phải lấy tại thời điểm gọi thay vì chụp một lần lúc attach.
         local function get_root()
           return vim.fn.getcwd()
@@ -77,7 +77,7 @@ return {
 
       require("nvim-tree").setup({
         on_attach = my_on_attach,
-        -- Đồng bộ root của cây theo cwd (project.nvim sẽ đổi cwd theo dự án),
+        -- Đồng bộ root của cây theo cwd (root.lua sẽ đổi cwd theo dự án),
         -- và tự cập nhật root/highlight theo file đang mở.
         sync_root_with_cwd = true,
         respect_buf_cwd = true,

@@ -30,6 +30,7 @@ end
 
 -- === Giao diện / chỉnh sửa ===
 opt.termguicolors = true -- Bật màu 24-bit cho colorscheme
+opt.winborder = "rounded" -- Bo tròn viền cho các cửa sổ floating mặc định
 opt.signcolumn = "yes" -- Luôn chừa cột dấu (tránh giật layout)
 opt.scrolloff = 4 -- Chừa >=4 dòng trên/dưới con trỏ
 opt.sidescrolloff = 8 -- Tương tự theo chiều ngang

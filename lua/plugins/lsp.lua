@@ -60,6 +60,26 @@ return {
             },
           },
         },
+        gopls = {
+          settings = {
+            gopls = {
+              staticcheck = true,
+              analyses = {
+                shadow = true,
+              },
+              hints = {
+                assignVariableTypes = true,
+                compositeLiteralFields = true,
+                compositeLiteralTypes = true,
+                constantValues = true,
+                functionTypeParameters = true,
+                parameterNames = true,
+                rangeVariableTypes = true,
+              },
+              usePlaceholders = true,
+            },
+          },
+        },
       }
 
       local mason_lspconfig = require("mason-lspconfig")
@@ -76,18 +96,9 @@ return {
         vim.lsp.enable(server_name)
       end
 
-      -- Cấu hình viền bo tròn (rounded) & icon cho LSP / Diagnostics
-      local border = "rounded"
-      vim.lsp.handlers["textDocument/hover"] = function(err, result, ctx, config)
-        return vim.lsp.handlers.hover(err, result, ctx, vim.tbl_extend("force", config or {}, { border = border }))
-      end
-      vim.lsp.handlers["textDocument/signatureHelp"] = function(err, result, ctx, config)
-        return vim.lsp.handlers.signature_help(err, result, ctx, vim.tbl_extend("force", config or {}, { border = border }))
-      end
-
+      -- Cấu hình icon & float cho Diagnostics
       vim.diagnostic.config({
         virtual_text = false,
-        float = { border = border },
         signs = {
           text = {
             [vim.diagnostic.severity.ERROR] = " ",
@@ -99,17 +110,19 @@ return {
       })
 
       -- Phím tắt LSP toàn cục
+      local goto_impl = function()
+        require("fzf-lua").lsp_implementations({ jump1 = true })
+      end
       vim.keymap.set("n", "gd", function()
         require("fzf-lua").lsp_definitions({ jump1 = true })
       end, { desc = "Go to Definition" })
       vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { desc = "Go to Declaration" })
-      vim.keymap.set("n", "gi", function()
-        require("fzf-lua").lsp_implementations({ jump1 = true })
-      end, { desc = "Go to Implementation" })
-      vim.keymap.set("n", "gr", function()
+      vim.keymap.set("n", "gi", goto_impl, { desc = "Go to Implementation" })
+      vim.keymap.set("n", "gri", goto_impl, { desc = "Go to Implementation" })
+      vim.keymap.set("n", "grr", function()
         require("fzf-lua").lsp_references({ jump1 = true, ignore_current_line = true })
       end, { desc = "References" })
-      vim.keymap.set("n", "K", function() vim.lsp.buf.hover({ border = border }) end, { desc = "Hover Documentation" })
+      vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "Hover Documentation" })
       vim.keymap.set("n", "<leader>cr", vim.lsp.buf.rename, { desc = "Rename Symbol" })
       vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Code Action" })
       vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line Diagnostics" })

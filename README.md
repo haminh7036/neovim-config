@@ -78,11 +78,14 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 
 2. **Native LSP & Completion**:
    - Sử dụng hoàn toàn Native LSP API của Neovim 0.12+.
-   - `blink.cmp`: Engine gợi ý code viết bằng Rust.
+   - `blink.cmp`: Engine gợi ý code viết bằng Rust, bật Signature Help khi nhập tham số hàm và tích hợp provider `lazydev` cho Neovim Lua API.
    - `tiny-inline-diagnostic`: Hiển thị thông báo lỗi cuối dòng, không thay đổi vị trí các dòng/cột khác.
    - `fidget.nvim`: Hiển thị tiến trình LSP (loading, indexing...) ở góc màn hình thay vì lẫn vào `:messages`.
    - Quản lý LSP server, linter và formatter tập trung qua `mason.nvim`.
-   - Điều hướng (`gd`, `gi`, `gr`) qua `fzf-lua`: có preview code khi nhiều kết quả, thay vì quickfix list tĩnh.
+   - `gopls` nạp cấu hình phân tích tĩnh (`staticcheck`, `shadow`), Inlay Hints (kiểu biến, tên tham số) và placeholder.
+   - Điều hướng (`gd`, `gi`, `grr`, `gri`) qua `fzf-lua`: có preview code khi nhiều kết quả, thay vì quickfix list tĩnh.
+   - `nvim-treesitter` (nhánh `main`): Tự động tải parser và kích hoạt highlight, indentexpr qua autocmd `FileType`.
+   - `root.lua`: Nhận diện thư mục gốc dự án theo 3 tầng marker (Primary -> Secondary -> Fallback `.git`), bỏ qua `GOMODCACHE`, `GOROOT` và `.cargo` để giữ nguyên CWD khi điều hướng vào thư viện ngoài.
    - `nvim-treesitter-context`: Ghim dòng khai báo function/if/for/class... ở đầu cửa sổ khi cuộn xuống sâu bên trong, giới hạn tối đa 3 dòng.
 
 3. **Giao diện Catppuccin Mocha**:
@@ -131,7 +134,7 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 ### 2. Quản lý Buffer
 | Phím tắt | Chức năng | Chế độ |
 | :--- | :--- | :--- |
-| `Tab` / `Shift + l` / `]b` | Chuyển đến buffer kế tiếp | Normal |
+| `Shift + l` / `]b` | Chuyển đến buffer kế tiếp | Normal |
 | `Shift + Tab` / `Shift + h` / `[b` | Chuyển đến buffer trước đó | Normal |
 | `Space + ,` | Chuyển đổi nhanh buffer qua FZF | Normal |
 | `Space + bd` | Đóng buffer hiện tại | Normal |
@@ -164,8 +167,8 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 | :--- | :--- | :--- |
 | `gd` | Nhảy đến định nghĩa (Go to Definition) | Normal |
 | `gD` | Nhảy đến khai báo (Go to Declaration) | Normal |
-| `gi` | Nhảy đến phần triển khai (Go to Implementation) | Normal |
-| `gr` | Liệt kê danh sách tham chiếu (References) | Normal |
+| `gi` / `gri` | Nhảy đến phần triển khai (Go to Implementation) | Normal |
+| `grr` | Liệt kê danh sách tham chiếu (References) | Normal |
 | `K` | Xem tài liệu hover của symbol dưới con trỏ | Normal |
 | `Space + cr` | Đổi tên symbol trên toàn workspace (Rename) | Normal |
 | `Space + ca` | Danh sách thao tác code nhanh (Code Action) | Normal |

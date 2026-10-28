@@ -13,7 +13,6 @@ vim.keymap.set("n", "<C-Left>", "<cmd>vertical resize -2<cr>", { desc = "Decreas
 vim.keymap.set("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase Window Width" })
 
 -- Quản lý Buffer
-vim.keymap.set("n", "<Tab>", "<cmd>BufferLineCycleNext<cr>", { desc = "Next Buffer" })
 vim.keymap.set("n", "<S-Tab>", "<cmd>BufferLineCyclePrev<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<S-h>", "<cmd>BufferLineCyclePrev<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<S-l>", "<cmd>BufferLineCycleNext<cr>", { desc = "Next Buffer" })
@@ -21,14 +20,7 @@ vim.keymap.set("n", "[b", "<cmd>BufferLineCyclePrev<cr>", { desc = "Prev Buffer"
 vim.keymap.set("n", "]b", "<cmd>BufferLineCycleNext<cr>", { desc = "Next Buffer" })
 
 vim.keymap.set("n", "<leader>bd", function()
-  local bufs = vim.fn.getbufinfo({ buflisted = 1 })
-  local cur = vim.api.nvim_get_current_buf()
-  if #bufs <= 1 then
-    vim.cmd("enew")
-  else
-    vim.cmd("bp")
-  end
-  vim.api.nvim_buf_delete(cur, { force = false })
+  Snacks.bufdelete()
 end, { desc = "Close Buffer" })
 vim.keymap.set("n", "<leader>bo", function()
   local current = vim.api.nvim_get_current_buf()
@@ -70,6 +62,9 @@ vim.keymap.set("v", "<A-k>", ":m '<-2<cr>gv=gv", { desc = "Move Selection Up" })
 -- Thoát terminal mode (áp dụng cho mọi terminal buffer)
 vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit Terminal Mode" })
 
+-- Xóa highlight tìm kiếm khi nhấn Esc ở Normal mode
+vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear Search Highlights" })
+
 -- Giữ con trỏ ở giữa màn hình khi cuộn trang và tìm kiếm
 vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Scroll Down and Center" })
 vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Scroll Up and Center" })
@@ -95,14 +90,3 @@ if vim.lsp.inlay_hint then
     vim.notify("Inlay Hints: " .. (not enabled and "ON" or "OFF"))
   end, { desc = "Toggle Inlay Hints" })
 end
-
-vim.keymap.set("n", "<leader>ud", function()
-  local ok, tiny = pcall(require, "tiny-inline-diagnostic")
-  if ok then
-    tiny.toggle()
-  else
-    local current = vim.diagnostic.config().virtual_text
-    vim.diagnostic.config({ virtual_text = not current })
-    vim.notify("Diagnostic Virtual Text: " .. (not current and "ON" or "OFF"))
-  end
-end, { desc = "Toggle Inline Diagnostics" })
