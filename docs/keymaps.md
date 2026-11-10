@@ -28,7 +28,7 @@ Tài liệu chi tiết toàn bộ phím tắt và cơ chế điều khiển tron
 | `Alt + Phím mũi tên Phải` | Nhảy tiến vị trí con trỏ trong jumplist | Normal |
 | `Ctrl + s` | Lưu file hiện tại | Normal / Insert / Visual |
 | `Esc` | Xóa highlight tìm kiếm và thoát Normal mode | Normal |
-| `Ctrl + /` | Bật / tắt Floating Terminal | Normal / Terminal |
+| `Ctrl + /` / `Ctrl + _` | Bật / tắt Floating Terminal | Normal / Terminal |
 | `Ctrl + d` / `Ctrl + u` | Cuộn nửa trang và căn giữa con trỏ | Normal |
 | `n` / `N` | Di chuyển đến kết quả tìm kiếm kế tiếp / trước đó (căn giữa) | Normal |
 | `<` / `>` | Thụt lề trái / phải (giữ nguyên vùng chọn trong Visual mode) | Visual |
@@ -42,7 +42,7 @@ Tài liệu chi tiết toàn bộ phím tắt và cơ chế điều khiển tron
 | :--- | :--- | :--- |
 | `Shift + l` / `]b` | Chuyển đến buffer kế tiếp | Normal |
 | `Shift + Tab` / `Shift + h` / `[b` | Chuyển đến buffer trước đó | Normal |
-| `Space + ,` | Chuyển đổi buffer qua FZF | Normal |
+| `Space + ,` / `Space + bb` | Chuyển đổi buffer qua FZF | Normal |
 | `Space + bd` | Đóng buffer hiện tại | Normal |
 | `Space + bo` | Đóng tất cả các buffer khác | Normal |
 | `Space + bp` | Ghim / Bỏ ghim buffer hiện tại (Toggle Pin) | Normal |
@@ -60,7 +60,7 @@ Tài liệu chi tiết toàn bộ phím tắt và cơ chế điều khiển tron
 | `Space + /` | Tìm kiếm nội dung văn bản (Live Grep) trong dự án | Normal |
 | `Space + ff` | Tìm kiếm file theo thư mục làm việc | Normal |
 | `Space + fr` | Mở danh sách file gần đây (Recent Files) | Normal |
-| `Space + fb` | Danh sách buffer đang mở | Normal |
+| `Space + fb` / `Space + sb` | Danh sách và tìm kiếm buffer đang mở | Normal |
 | `Space + ft` | Bật / tắt Floating Terminal | Normal |
 | `Space + sg` | Tìm kiếm văn bản (Live Grep) | Normal |
 | `Space + sw` | Tìm kiếm từ khóa dưới vị trí con trỏ (Grep Word) | Normal |
@@ -110,6 +110,8 @@ Tài liệu chi tiết toàn bộ phím tắt và cơ chế điều khiển tron
 | `Space + cd` | Hiển thị chi tiết diagnostic tại dòng hiện tại | Normal |
 | `Space + cf` | Format mã nguồn file hiện tại | Normal |
 | `Space + cL` | Lint buffer hiện tại | Normal |
+| `Space + cm` | Mở bảng quản lý Mason (`:Mason`) | Normal |
+| `Space + cl` | Xem trạng thái các LSP client (`:LspInfo`) | Normal |
 | `[d` / `]d` | Chuyển đến diagnostic trước đó / kế tiếp | Normal |
 | `gcc` | Bật / tắt comment dòng hiện tại | Normal |
 | `gc` | Bật / tắt comment vùng chọn | Visual |
@@ -129,12 +131,15 @@ Tài liệu chi tiết toàn bộ phím tắt và cơ chế điều khiển tron
 | Phím tắt | Chức năng | Chế độ |
 | :--- | :--- | :--- |
 | `Space + e` | Bật / tắt File Explorer (`nvim-tree`) | Normal |
+| `Enter` / `o` / `l` | Mở file hoặc mở/đóng thư mục (bên trong File Explorer) | Normal |
+| `h` | Đóng thư mục cha (bên trong File Explorer) | Normal |
 | `Space + gg` | Mở LazyGit floating window | Normal |
 | `]c` / `[c` | Di chuyển đến Git Hunk kế tiếp / trước đó | Normal |
 | `Space + gp` | Xem trước nội dung Git Hunk (Preview) | Normal |
 | `Space + gb` | Xem thông tin Git Blame của dòng hiện tại | Normal |
 | `Space + gs` | Stage / Unstage Git Hunk tại vị trí con trỏ | Normal |
 | `Space + gr` | Revert (Reset) Git Hunk tại vị trí con trỏ | Normal |
+| `Space + gd` | So sánh file hiện tại với git index (`gitsigns.diffthis`) | Normal |
 | `Space + gD` | Mở Diffview toàn bộ dự án | Normal |
 | `Space + gh` | Xem lịch sử commit của file (`DiffviewFileHistory`) | Normal |
 | `]x` / `[x` | Di chuyển đến conflict kế tiếp / trước đó (file có conflict) | Normal |

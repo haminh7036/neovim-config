@@ -57,6 +57,9 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 ~/.config/nvim/
 ├── init.lua            # Điểm khởi đầu nạp cấu hình
 ├── lazy-lock.json      # Quản lý phiên bản plugin
+├── docs/               # Tài liệu chi tiết
+│   ├── keymaps.md      # Danh sách phím tắt và hướng dẫn snippet
+│   └── behaviors.md    # Cơ chế hoạt động ngầm
 └── lua/
     ├── config/
     │   ├── autocmds.lua # Tự động reload file, highlight yank, auto-save...
@@ -90,12 +93,14 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 
 3. **Giao diện Catppuccin Mocha**:
    - Bảng màu dark, áp dụng đồng bộ cho các plugin (statusline, bufferline, diagnostics...).
+   - `indent-blankline.nvim`: Hiển thị đường kẻ thụt lề (`│`) và đánh dấu phạm vi (scope) của khối mã nguồn hiện tại.
+   - `neoscroll.nvim`: Hiệu ứng cuộn màn hình cho các phím `<C-u>`, `<C-d>`, `zt`, `zz`, `zb`.
    - Nhãn `flash.nvim` dùng màu tương phản cao so với nền.
 
 4. **Tìm kiếm & Chỉnh sửa**:
    - **Tìm kiếm**: `fzf-lua` tìm file và grep bằng fuzzy finder; `grug-far` tìm & thay thế trên toàn dự án.
    - **Tự động lưu & đồng bộ**: Tự động lưu file khi chuyển buffer; tự reload khi file thay đổi từ bên ngoài (git pull, switch branch).
-   - **Text Objects & Surround**: `mini.ai` mở rộng thao tác hàm/tham số; `nvim-surround` thêm, đổi, xóa dấu ngoặc.
+   - **Text Objects & Surround**: `mini.ai` mở rộng thao tác hàm/tham số; `nvim-surround` thêm, đổi, xóa dấu ngoặc; `nvim-autopairs` tự động đóng cặp ngoặc và dấu nháy khi gõ.
    - **Thụt lề tự động**: `guess-indent.nvim` tự nhận diện tab/space và độ rộng theo từng file khi mở, tránh lệch convention giữa các dự án (Go dùng tab, PHP dùng 4-space...).
    - **Comment theo ngữ cảnh**: `ts-comments.nvim` xác định `commentstring` dựa trên vùng Treesitter chứa con trỏ, không theo filetype cố định của cả file; comment đúng cú pháp trong ngôn ngữ nhúng (vd. JS trong `<script>` của HTML).
 
@@ -113,7 +118,7 @@ nvim --headless -c "MasonInstall gopls delve golangci-lint goimports gofumpt" -c
 
 ## Phím tắt thường dùng (Core Keymaps)
 
-Bảng tổng hợp các thao tác cốt lõi trong quá trình làm việc. Toàn bộ danh sách phím tắt chi tiết theo từng nhóm (Debug, Diagnostics, Trouble, Quản lý Buffer, UI Toggles...) và hướng dẫn thao tác Completion/Snippet xem tại [docs/keymaps.md](docs/keymaps.md).
+Bảng tổng hợp các thao tác cốt lõi trong quá trình làm việc. Toàn bộ danh sách phím tắt chi tiết và hướng dẫn sử dụng Snippet/Placeholder xem tại [docs/keymaps.md](docs/keymaps.md); các cơ chế hoạt động ngầm (tự động lưu, quản lý bộ gõ, dán đè, thụt lề...) xem tại [docs/behaviors.md](docs/behaviors.md).
 
 | Phím tắt | Chức năng | Chế độ |
 | :--- | :--- | :--- |
