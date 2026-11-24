@@ -2,14 +2,6 @@ local function augroup(name)
   return vim.api.nvim_create_augroup("Native_" .. name, { clear = true })
 end
 
--- 0. Ghi nhận khi mở Neovim từ stdin (pipe)
-vim.api.nvim_create_autocmd("StdinReadPre", {
-  group = augroup("stdin_read"),
-  callback = function()
-    vim.g.started_with_stdin = true
-  end,
-})
-
 -- 1. Highlight khi copy (Yank)
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = augroup("highlight_yank"),
@@ -53,8 +45,8 @@ vim.api.nvim_create_autocmd("VimResized", {
   group = augroup("resize_splits"),
   callback = function()
     local current_tab = vim.fn.tabpagenr()
-    vim.cmd("tabdo wincmd =")
-    vim.cmd("tabnext " .. current_tab)
+    vim.cmd("noautocmd tabdo wincmd =")
+    vim.cmd("noautocmd tabnext " .. current_tab)
   end,
 })
 
@@ -65,7 +57,6 @@ vim.api.nvim_create_autocmd("FileType", {
     "PlenaryTestPopup",
     "checkhealth",
     "help",
-    "lspinfo",
     "man",
     "notify",
     "qf",
@@ -108,12 +99,14 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- 9. Tự động lưu khi mất focus hoặc chuyển buffer
+-- 9. Tự động lưu khi mất focus hoặc chuyển buffer (đánh dấu auto_saving để bỏ qua format/lint nặng)
 vim.api.nvim_create_autocmd({ "FocusLost", "BufLeave" }, {
   group = augroup("auto_save"),
   callback = function()
     if vim.bo.modified and not vim.bo.readonly and vim.fn.expand("%") ~= "" and vim.bo.buftype == "" then
-      vim.cmd("silent! update")
+      vim.g.auto_saving = true
+      pcall(vim.cmd, "silent! update")
+      vim.g.auto_saving = false
     end
   end,
 })
@@ -124,12 +117,10 @@ vim.api.nvim_create_autocmd("BufHidden", {
   pattern = "*",
   callback = function(event)
     local ft = vim.bo[event.buf].filetype
-    if ft == "lazy" or ft == "mason" or ft == "lspinfo" then
+    if ft == "lazy" or ft == "mason" then
       vim.schedule(function()
         vim.cmd("redraw!")
       end)
     end
   end,
 })
-
-

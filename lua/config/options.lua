@@ -37,7 +37,7 @@ opt.sidescrolloff = 8 -- Tương tự theo chiều ngang
 opt.wrap = false -- Dòng dài không xuống hàng
 opt.linebreak = true -- Nếu có wrap thì ngắt ở khoảng trắng
 opt.virtualedit = "block" -- Cho phép đặt con trỏ ở vùng trống khi visual-block
-opt.smoothscroll = true -- Cuộn mượt từng pixel cho dòng dài
+opt.smoothscroll = true -- Cuộn theo dòng hiển thị thay vì nhảy cả dòng dài khi bật wrap
 opt.jumpoptions = "view" -- Giữ nguyên góc nhìn màn hình khi nhảy Ctrl+o/i
 opt.laststatus = 3 -- Một statusline duy nhất toàn màn hình
 opt.pumheight = 10 -- Menu gợi ý tối đa 10 dòng
@@ -58,4 +58,3 @@ opt.timeoutlen = 300 -- Thời gian chờ phím tiếp theo của tổ hợp (wh
 
 -- === Cấu hình Session ===
 opt.sessionoptions = { "buffers", "curdir", "tabpages", "winsize", "help", "globals", "skiprtp", "folds" }
-

@@ -1,10 +1,5 @@
--- =======================================================================
--- Native Fcitx5 / Libuv IME Management
--- =======================================================================
--- RATIONALE:
--- Manages dynamic Fcitx5 states across Insert/Normal/Terminal modes
--- and syncs seamlessly with desktop focus events (FocusGained/FocusLost).
--- =======================================================================
+-- Quản lý trạng thái bộ gõ Fcitx5/Fcitx theo từng buffer qua `fcitx5-remote`.
+-- Chuyển bộ gõ về tiếng Anh khi thoát Insert mode hoặc mất quyền nhập, và khôi phục theo từng buffer/focus cửa sổ.
 
 local fcitx_cmd = ""
 if vim.fn.executable("fcitx5-remote") == 1 then
@@ -18,7 +13,7 @@ end
 -- Bảng lưu trạng thái bộ gõ riêng của từng buffer (1: English, 2: Tiếng Việt)
 local buffer_states = {}
 
--- Danh sách filetype / buftype cần ép tắt tiếng Việt để phím tắt hoạt động an toàn
+-- Danh sách filetype / buftype cần ép tắt tiếng Việt để không ảnh hưởng phím tắt Normal mode
 local ignore_filetypes = {
   ["NvimTree"] = true,
   ["fzf"] = true,
@@ -37,7 +32,7 @@ local function is_ignored_buffer(bufnr)
   return ignore_filetypes[ft] or bt == "terminal" or bt == "nofile" or bt == "quickfix" or bt == "prompt"
 end
 
--- Tắt bộ gõ đồng bộ (truyền list để bypass shell con, tốc độ < 1ms)
+-- Tắt bộ gõ đồng bộ (truyền mảng tham số để gọi trực tiếp binary, không mở shell con)
 local function fcitx_off()
   vim.fn.system({ fcitx_cmd, "-c" })
 end
@@ -151,7 +146,7 @@ vim.api.nvim_create_autocmd("FocusLost", {
   end,
 })
 
--- 6. Thoát lệnh Command-line (: hoặc /): Đảm bảo về Normal mode sạch
+-- 6. Thoát lệnh Command-line (: hoặc /): Đảm bảo tắt bộ gõ khi về Normal mode
 vim.api.nvim_create_autocmd("CmdlineLeave", {
   group = fcitx_group,
   callback = function()

@@ -1,10 +1,17 @@
 local root_markers = {
-  -- Cấp 1: Marker dự án chính của các ngôn ngữ
+  -- Cấp 1: Marker workspace / monorepo (ưu tiên cao nhất để giữ nguyên root cha)
+  {
+    "go.work",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    "nx.json",
+    "lerna.json",
+  },
+  -- Cấp 2: Marker dự án chính của từng ngôn ngữ
   {
     "composer.json",
     "artisan",
     "go.mod",
-    "go.work",
     "package.json",
     "deno.json",
     "pyproject.toml",
@@ -12,7 +19,7 @@ local root_markers = {
     "setup.cfg",
     "Cargo.toml",
   },
-  -- Cấp 2: Marker build / cấu hình phụ
+  -- Cấp 3: Marker build / cấu hình phụ
   {
     "requirements.txt",
     "Pipfile",
@@ -22,7 +29,7 @@ local root_markers = {
     "configure.ac",
     "meson.build",
   },
-  -- Cấp 3: Fallback theo Git repository
+  -- Cấp 4: Fallback theo Git repository
   ".git",
 }
 
@@ -30,7 +37,7 @@ local goroot = vim.env.GOROOT
 local gomodcache = vim.env.GOMODCACHE
 local go_env_checked = false
 
--- Lấy GOROOT và GOMODCACHE để tránh đổi cwd vào thư viện Go khi dùng gd
+-- Lấy GOROOT và GOMODCACHE để tránh đổi CWD vào thư viện Go khi dùng gd
 local function get_go_paths()
   if go_env_checked then
     return goroot, gomodcache
@@ -62,14 +69,64 @@ vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost" }, {
       return
     end
 
-    -- Bỏ qua nhanh URI ảo, cache cargo và đường dẫn go/pkg/mod mặc định
-    if path:match("^%a+://") or path:match("[/\\]%.cargo[/\\]") or path:match("[/\\]go[/\\]pkg[/\\]mod[/\\]") then
+    -- Bỏ qua URI ảo, thư mục cache thư viện ngoài và node_modules để giữ nguyên CWD dự án
+    if
+      path:match("^%a+://")
+      or path:match("[/\\]%.cargo[/\\]")
+      or path:match("[/\\]go[/\\]pkg[/\\]mod[/\\]")
+      or is_go_runtime_path(path)
+      or path:match("[/\\]node_modules[/\\]")
+    then
       return
     end
 
-    local root = vim.fs.root(ctx.buf, root_markers)
-    if root and root ~= "" and root ~= vim.fn.getcwd() and not is_go_runtime_path(path) then
-      pcall(vim.fn.chdir, root)
+    -- Xử lý riêng thư mục vendor/ (PHP Composer hoặc Go vendor): giữ root ở thư mục dự án chứa composer.json/go.mod
+    -- Không bỏ qua mù quáng mọi đường dẫn chứa "vendor" để tránh gãy dự án nằm trong đường dẫn như ~/src/vendor/my-app
+    local cwd = vim.fn.getcwd():gsub("[/\\]+$", "")
+    if vim.startswith(path, cwd .. "/vendor/") then
+      return
+    end
+
+    local pos = 1
+    while true do
+      local s, e = path:find("[/\\]vendor[/\\]", pos)
+      if not s then
+        break
+      end
+      local before_vendor = path:sub(1, s - 1)
+      if
+        before_vendor ~= ""
+        and (vim.uv.fs_stat(before_vendor .. "/composer.json") or vim.uv.fs_stat(before_vendor .. "/go.mod"))
+      then
+        local project_root = vim.fs.root(before_vendor, root_markers) or before_vendor
+        vim.b[ctx.buf].project_root = project_root
+        vim.b[ctx.buf].project_root_path = path
+        vim.g.last_project_root = project_root
+        if project_root ~= vim.fn.getcwd() then
+          pcall(vim.fn.chdir, project_root)
+        end
+        return
+      end
+      pos = e
+    end
+
+    -- Dùng cache theo buffer nếu đường dẫn không đổi; ngược lại tính lại qua vim.fs.root
+    local root
+    if vim.b[ctx.buf].project_root_path == path and vim.b[ctx.buf].project_root then
+      root = vim.b[ctx.buf].project_root
+    else
+      root = vim.fs.root(ctx.buf, root_markers)
+      if root and root ~= "" then
+        vim.b[ctx.buf].project_root = root
+        vim.b[ctx.buf].project_root_path = path
+      end
+    end
+
+    if root and root ~= "" then
+      vim.g.last_project_root = root
+      if root ~= vim.fn.getcwd() then
+        pcall(vim.fn.chdir, root)
+      end
     end
   end,
 })

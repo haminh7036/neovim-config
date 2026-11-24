@@ -24,16 +24,11 @@ return {
       "b0o/SchemaStore.nvim",
     },
     event = { "BufReadPre", "BufNewFile" },
-    cmd = { "LspInfo", "LspStart", "LspStop", "LspRestart" },
     keys = {
-      { "<leader>cl", "<cmd>LspInfo<cr>", desc = "Lsp Info" },
+      { "<leader>cl", "<cmd>checkhealth vim.lsp<cr>", desc = "Lsp Info" },
     },
-    config = function()
-      local has_schemastore, schemastore = pcall(require, "schemastore")
-
-      -- Khai báo các LSP server tại đây.
-      -- mason-lspconfig sẽ tự động cài đặt chúng.
-      local servers = {
+    opts = {
+      servers = {
         lua_ls = {
           settings = {
             Lua = {
@@ -44,7 +39,6 @@ return {
         jsonls = {
           settings = {
             json = {
-              schemas = has_schemastore and schemastore.json.schemas() or {},
               validate = { enable = true },
             },
           },
@@ -56,44 +50,143 @@ return {
                 enable = false,
                 url = "",
               },
-              schemas = has_schemastore and schemastore.yaml.schemas() or {},
             },
           },
         },
-        gopls = {
-          settings = {
-            gopls = {
-              staticcheck = true,
-              analyses = {
-                shadow = true,
-              },
-              hints = {
-                assignVariableTypes = true,
-                compositeLiteralFields = true,
-                compositeLiteralTypes = true,
-                constantValues = true,
-                functionTypeParameters = true,
-                parameterNames = true,
-                rangeVariableTypes = true,
-              },
-              usePlaceholders = true,
-            },
-          },
-        },
-      }
+      },
+      core_packages = {
+        "lua-language-server",
+        "stylua",
+        { "json-lsp", bin = "npm" },
+        { "yaml-language-server", bin = "npm" },
+      },
+      mason_bundles = {},
+    },
+    config = function(_, opts)
+      -- Lấy capabilities từ blink.cmp và áp dụng chung cho mọi LSP server
+      local capabilities = require("blink.cmp").get_lsp_capabilities()
+      vim.lsp.config("*", { capabilities = capabilities })
 
-      local mason_lspconfig = require("mason-lspconfig")
-      mason_lspconfig.setup({
-        ensure_installed = vim.tbl_keys(servers),
+      -- Nạp schema JSON/YAML trong config để tránh require SchemaStore lúc phân tích spec
+      local has_schemastore, schemastore = pcall(require, "schemastore")
+      if has_schemastore then
+        if opts.servers.jsonls then
+          opts.servers.jsonls = vim.tbl_deep_extend("force", opts.servers.jsonls, {
+            settings = { json = { schemas = schemastore.json.schemas() } },
+          })
+        end
+        if opts.servers.yamlls then
+          opts.servers.yamlls = vim.tbl_deep_extend("force", opts.servers.yamlls, {
+            settings = { yaml = { schemas = schemastore.yaml.schemas() } },
+          })
+        end
+      end
+
+      for server_name, server_opts in pairs(opts.servers or {}) do
+        if type(server_opts) == "function" then
+          server_opts = server_opts()
+        end
+        vim.lsp.config(server_name, server_opts)
+      end
+
+      -- Không tự động bật ts_ls và volar để nhường cho vtsls + vue_ls ở chế độ Hybrid
+      require("mason-lspconfig").setup({
+        ensure_installed = {},
+        automatic_enable = {
+          exclude = { "ts_ls", "volar" },
+        },
       })
 
-      -- Lấy capabilities từ blink.cmp
-      local capabilities = require("blink.cmp").get_lsp_capabilities()
+      -- Bật thêm các server đã có binary trong PATH hệ thống ngoài Mason
+      for server_name in pairs(opts.servers or {}) do
+        local cfg = vim.lsp.config[server_name]
+        if cfg and type(cfg.cmd) == "table" and cfg.cmd[1] and vim.fn.executable(cfg.cmd[1]) == 1 then
+          vim.lsp.enable(server_name)
+        end
+      end
 
-      for server_name, server_opts in pairs(servers) do
-        server_opts.capabilities = capabilities
-        vim.lsp.config(server_name, server_opts)
-        vim.lsp.enable(server_name)
+      -- Tự động cài gói Mason cho core và từng ngôn ngữ khi mở đúng filetype
+      local registry = require("mason-registry")
+      local warned_missing_bins = {}
+
+      local function install_mason_packages(pkg_specs, on_installed)
+        if not pkg_specs or #pkg_specs == 0 then
+          return
+        end
+        registry.refresh(vim.schedule_wrap(function()
+          for _, spec in ipairs(pkg_specs) do
+            local name = type(spec) == "table" and spec[1] or spec
+            local bin = type(spec) == "table" and spec.bin or nil
+            if bin and vim.fn.executable(bin) == 0 then
+              local warn_key = bin .. ":" .. name
+              if not warned_missing_bins[warn_key] then
+                warned_missing_bins[warn_key] = true
+                vim.notify(
+                  string.format("Mason skipped '%s': required binary '%s' not found in PATH", name, bin),
+                  vim.log.levels.WARN
+                )
+              end
+            else
+              local ok, pkg = pcall(registry.get_package, name)
+              if ok and not pkg:is_installed() and not pkg:is_installing() then
+                pkg:install(
+                  {},
+                  vim.schedule_wrap(function(success)
+                    if success and on_installed then
+                      on_installed(name)
+                    end
+                  end)
+                )
+              end
+            end
+          end
+        end))
+      end
+
+      -- Bỏ qua tự động tải nền khi chạy headless (--headless) để không phát sinh tác vụ mạng ngoài ý muốn
+      local is_headless = vim.fn.has("gui_running") == 0 and #vim.api.nvim_list_uis() == 0
+      if not is_headless then
+        install_mason_packages(opts.core_packages or {})
+      end
+
+      local mason_augroup = vim.api.nvim_create_augroup("MasonLanguageBundles", { clear = true })
+      local triggered_bundles = {}
+      local ft_to_bundle = {}
+
+      local function trigger_bundle(bundle_name, bundle)
+        if triggered_bundles[bundle_name] then
+          return
+        end
+        triggered_bundles[bundle_name] = true
+        if not is_headless then
+          install_mason_packages(bundle.packages, bundle.on_installed)
+        end
+      end
+
+      for bundle_name, bundle in pairs(opts.mason_bundles or {}) do
+        for _, ft in ipairs(bundle.filetypes or {}) do
+          ft_to_bundle[ft] = ft_to_bundle[ft] or {}
+          table.insert(ft_to_bundle[ft], bundle_name)
+        end
+        if bundle.filetypes and #bundle.filetypes > 0 then
+          vim.api.nvim_create_autocmd("FileType", {
+            group = mason_augroup,
+            pattern = bundle.filetypes,
+            callback = function()
+              trigger_bundle(bundle_name, bundle)
+            end,
+          })
+        end
+      end
+
+      -- Kiểm tra các buffer đã nạp sẵn phòng trường hợp mở file trước khi lspconfig kích hoạt
+      for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(bufnr) then
+          local ft = vim.bo[bufnr].filetype
+          for _, bundle_name in ipairs(ft_to_bundle[ft] or {}) do
+            trigger_bundle(bundle_name, opts.mason_bundles[bundle_name])
+          end
+        end
       end
 
       -- Cấu hình icon & float cho Diagnostics
@@ -109,25 +202,41 @@ return {
         },
       })
 
-      -- Phím tắt LSP toàn cục
-      local goto_impl = function()
+      -- Phím tắt điều hướng Diagnostics toàn cục
+      vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line Diagnostics" })
+      vim.keymap.set("n", "[d", function()
+        vim.diagnostic.jump({ count = -1 })
+      end, { desc = "Prev Diagnostic" })
+      vim.keymap.set("n", "]d", function()
+        vim.diagnostic.jump({ count = 1 })
+      end, { desc = "Next Diagnostic" })
+
+      -- Phím tắt LSP gắn theo buffer khi có LSP client kết nối
+      local function goto_impl()
         require("fzf-lua").lsp_implementations({ jump1 = true })
       end
-      vim.keymap.set("n", "gd", function()
-        require("fzf-lua").lsp_definitions({ jump1 = true })
-      end, { desc = "Go to Definition" })
-      vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { desc = "Go to Declaration" })
-      vim.keymap.set("n", "gi", goto_impl, { desc = "Go to Implementation" })
-      vim.keymap.set("n", "gri", goto_impl, { desc = "Go to Implementation" })
-      vim.keymap.set("n", "grr", function()
-        require("fzf-lua").lsp_references({ jump1 = true, ignore_current_line = true })
-      end, { desc = "References" })
-      vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "Hover Documentation" })
-      vim.keymap.set("n", "<leader>cr", vim.lsp.buf.rename, { desc = "Rename Symbol" })
-      vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Code Action" })
-      vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line Diagnostics" })
-      vim.keymap.set("n", "[d", function() vim.diagnostic.jump({ count = -1 }) end, { desc = "Prev Diagnostic" })
-      vim.keymap.set("n", "]d", function() vim.diagnostic.jump({ count = 1 }) end, { desc = "Next Diagnostic" })
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true }),
+        callback = function(ev)
+          local map = function(lhs, rhs, desc)
+            vim.keymap.set("n", lhs, rhs, { buffer = ev.buf, desc = desc })
+          end
+
+          map("gd", function()
+            require("fzf-lua").lsp_definitions({ jump1 = true })
+          end, "Go to Definition")
+          map("gD", vim.lsp.buf.declaration, "Go to Declaration")
+          map("gi", goto_impl, "Go to Implementation")
+          map("gri", goto_impl, "Go to Implementation")
+          map("grr", function()
+            require("fzf-lua").lsp_references({ jump1 = true, ignore_current_line = true })
+          end, "References")
+          map("K", vim.lsp.buf.hover, "Hover Documentation")
+          map("<leader>cr", vim.lsp.buf.rename, "Rename Symbol")
+          map("<leader>ca", vim.lsp.buf.code_action, "Code Action")
+        end,
+      })
     end,
-  }
+  },
 }

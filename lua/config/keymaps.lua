@@ -35,7 +35,11 @@ vim.keymap.set("n", "<leader>bo", function()
     end
   end
   if unsaved > 0 then
-    vim.notify(string.format("%d buffer(s) have unsaved changes and were not closed", unsaved), vim.log.levels.WARN, { title = "Buffer" })
+    vim.notify(
+      string.format("%d buffer(s) have unsaved changes and were not closed", unsaved),
+      vim.log.levels.WARN,
+      { title = "Buffer" }
+    )
   end
 end, { desc = "Close Other Buffers" })
 
@@ -44,14 +48,14 @@ vim.keymap.set("n", "<leader>bP", "<cmd>BufferLineGroupClose ungrouped<cr>", { d
 vim.keymap.set("n", "<leader>br", "<cmd>BufferLineCloseRight<cr>", { desc = "Close Buffers to the Right" })
 vim.keymap.set("n", "<leader>bl", "<cmd>BufferLineCloseLeft<cr>", { desc = "Close Buffers to the Left" })
 
--- Save File and return to Normal mode
+-- Lưu file hiện tại và thoát về Normal mode
 vim.keymap.set({ "n", "i", "v" }, "<C-s>", "<cmd>w<cr><esc>", { desc = "Save File and Normal Mode" })
 
 -- Nhảy tới/lùi lịch sử con trỏ (VSCode style)
 vim.keymap.set("n", "<A-Left>", "<C-o>", { desc = "Go Back" })
 vim.keymap.set("n", "<A-Right>", "<C-i>", { desc = "Go Forward" })
 
--- Move lines up/down
+-- Di chuyển dòng lên/xuống
 vim.keymap.set("n", "<A-j>", "<cmd>m .+1<cr>==", { desc = "Move Line Down" })
 vim.keymap.set("n", "<A-k>", "<cmd>m .-2<cr>==", { desc = "Move Line Up" })
 vim.keymap.set("i", "<A-j>", "<esc><cmd>m .+1<cr>==gi", { desc = "Move Line Down" })
@@ -62,12 +66,12 @@ vim.keymap.set("v", "<A-k>", ":m '<-2<cr>gv=gv", { desc = "Move Selection Up" })
 -- Thoát terminal mode (áp dụng cho mọi terminal buffer)
 vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit Terminal Mode" })
 
--- Xóa highlight tìm kiếm khi nhấn Esc ở Normal mode
-vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear Search Highlights" })
+-- Xóa highlight tìm kiếm khi nhấn Esc ở Normal mode (khi không dùng Fcitx5 vì fcitx5.lua đã xử lý cả tắt IME)
+if vim.fn.executable("fcitx5-remote") == 0 and vim.fn.executable("fcitx-remote") == 0 then
+  vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear Search Highlights" })
+end
 
--- Giữ con trỏ ở giữa màn hình khi cuộn trang và tìm kiếm
-vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Scroll Down and Center" })
-vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Scroll Up and Center" })
+-- Giữ con trỏ ở giữa màn hình khi tìm kiếm (C-d/C-u được xử lý bởi neoscroll.lua)
 vim.keymap.set("n", "n", "nzzzv", { desc = "Next Search Result and Center" })
 vim.keymap.set("n", "N", "Nzzzv", { desc = "Prev Search Result and Center" })
 
@@ -82,11 +86,11 @@ vim.keymap.set("x", "p", [["_dP]], { desc = "Paste without overwriting clipboard
 vim.keymap.set("n", "[q", "<cmd>cprev<cr>", { desc = "Previous Quickfix Item" })
 vim.keymap.set("n", "]q", "<cmd>cnext<cr>", { desc = "Next Quickfix Item" })
 
--- Bật/tắt các thành phần giao diện (UI Toggles)
-if vim.lsp.inlay_hint then
-  vim.keymap.set("n", "<leader>uh", function()
+-- Bật/tắt các thành phần giao diện (kiểm tra vim.lsp.inlay_hint bên trong callback để tránh nạp vim.lsp lúc khởi động)
+vim.keymap.set("n", "<leader>uh", function()
+  if vim.lsp.inlay_hint then
     local enabled = vim.lsp.inlay_hint.is_enabled()
     vim.lsp.inlay_hint.enable(not enabled)
     vim.notify("Inlay Hints: " .. (not enabled and "ON" or "OFF"))
-  end, { desc = "Toggle Inlay Hints" })
-end
+  end
+end, { desc = "Toggle Inlay Hints" })

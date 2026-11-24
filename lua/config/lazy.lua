@@ -16,8 +16,9 @@ vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup({
   spec = {
-    -- Tự động import tất cả các file plugin cấu hình trong lua/plugins/
+    -- Tự động import cấu hình plugin chung và các bundle theo ngôn ngữ
     { import = "plugins" },
+    { import = "plugins.lang" },
   },
   install = { colorscheme = { "habamax" } },
   checker = { enabled = false },

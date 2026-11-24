@@ -3,9 +3,9 @@ return {
     "Saghen/blink.cmp",
     lazy = false, -- Nạp sớm để có autocomplete
     dependencies = "rafamadriz/friendly-snippets",
-    version = "v0.*",
+    version = "1.*",
     opts = {
-      keymap = { 
+      keymap = {
         preset = "default",
         ["<CR>"] = { "accept", "fallback" },
         ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
@@ -19,9 +19,7 @@ return {
       completion = {
         list = {
           selection = {
-            preselect = function(ctx)
-              return ctx.mode ~= "cmdline"
-            end,
+            preselect = true,
             auto_insert = true,
           },
         },
@@ -30,8 +28,16 @@ return {
           auto_show_delay_ms = 200,
         },
       },
+      cmdline = {
+        completion = {
+          list = {
+            selection = {
+              preselect = false,
+            },
+          },
+        },
+      },
       appearance = {
-        use_nvim_cmp_as_default = true,
         nerd_font_variant = "mono",
       },
       signature = { enabled = true },

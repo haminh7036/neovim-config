@@ -5,6 +5,21 @@ return {
     dependencies = {
       "nvim-tree/nvim-web-devicons",
     },
+    cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile" },
+    keys = {
+      { "<leader>e", "<cmd>NvimTreeToggle<cr>", silent = true, desc = "Toggle Explorer" },
+    },
+    init = function()
+      -- Nạp sớm khi mở Neovim bằng đường dẫn thư mục (vd: `nvim .`), giữ lazy-load trong các trường hợp còn lại
+      if vim.fn.argc(-1) == 1 then
+        local stat = vim.uv.fs_stat(vim.fn.argv(0))
+        if stat and stat.type == "directory" then
+          vim.g.loaded_netrw = 1
+          vim.g.loaded_netrwPlugin = 1
+          require("nvim-tree")
+        end
+      end
+    end,
     config = function()
       -- Cấu hình phím tắt cho nvim-tree
       local function my_on_attach(bufnr)
@@ -23,10 +38,12 @@ return {
           return vim.fn.getcwd()
         end
 
-        -- Hàm mở an toàn, chặn không cho lùi ra ngoài khi nhấn phím mở ở thư mục gốc
+        -- Mở node, chặn lùi ra ngoài thư mục gốc dự án khi đứng ở dòng root
         local function safe_open()
           local node = api.tree.get_node_under_cursor()
-          if not node then return end
+          if not node then
+            return
+          end
 
           -- Nếu đang đứng ở dòng đường dẫn gốc của dự án, chặn không cho thực hiện (tránh nvim-tree lùi ra cha)
           if node.absolute_path == get_root() then
@@ -36,10 +53,12 @@ return {
           api.node.open.edit()
         end
 
-        -- Hàm đóng thư mục an toàn, tuyệt đối không cho phép vượt qua thư mục gốc dự án (CWD)
+        -- Đóng thư mục hiện tại hoặc thư mục cha, chặn vượt quá thư mục gốc dự án (CWD)
         local function safe_close_parent()
           local node = api.tree.get_node_under_cursor()
-          if not node then return end
+          if not node then
+            return
+          end
 
           -- Nếu con trỏ đang ở chính thư mục gốc dự án, chặn không cho lùi tiếp
           if node.absolute_path == get_root() then
@@ -83,7 +102,9 @@ return {
         respect_buf_cwd = true,
         update_focused_file = {
           enable = true,
-          update_root = true,
+          update_root = {
+            enable = false,
+          },
         },
         sort = {
           sorter = "case_sensitive",
@@ -97,15 +118,14 @@ return {
         },
         git = {
           enable = true,
-          ignore = true, -- Tự động ẩn các file/thư mục có trong .gitignore
         },
         filters = {
-          dotfiles = true, -- Ẩn các file/thư mục ẩn bắt đầu bằng dấu chấm (ví dụ: .git, .gitignore)
+          git_ignored = true, -- Tự động ẩn các file/thư mục có trong .gitignore
+          dotfiles = false, -- Hiển thị các file cấu hình bắt đầu bằng dấu chấm
+          custom = { "^\\.git$" }, -- Ẩn thư mục .git
+          exclude = { ".env", ".env.*" }, -- Giữ file .env hiển thị dù nằm trong .gitignore
         },
       })
-
-      -- Cấu hình phím tắt Leader + e để tắt/mở cây thư mục
-      vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { silent = true, desc = "Toggle Explorer" })
     end,
   },
 }

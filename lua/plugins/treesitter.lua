@@ -3,35 +3,30 @@ return {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
     build = ":TSUpdate",
-    config = function()
-      local ts = require("nvim-treesitter")
-
-      ts.setup()
-
-      -- Danh sách các parser tiêu chuẩn cần thiết
-      local parsers = {
+    opts_extend = { "ensure_installed" },
+    opts = {
+      ensure_installed = {
         "lua",
         "vim",
         "vimdoc",
         "query",
         "markdown",
         "markdown_inline",
-        "javascript",
-        "typescript",
         "html",
         "css",
         "json",
         "yaml",
         "bash",
         "python",
-        "go",
-        "gomod",
-        "gosum",
-        "gowork",
-      }
+      },
+    },
+    config = function(_, opts)
+      local ts = require("nvim-treesitter")
+
+      ts.setup()
 
       -- Tự động cài đặt các parser còn thiếu (chạy ngầm không chặn khởi động)
-      ts.install(parsers)
+      ts.install(opts.ensure_installed or {})
 
       -- Tự động bật highlighting và indentexpr của Treesitter khi mở buffer
       vim.api.nvim_create_autocmd("FileType", {

@@ -6,7 +6,7 @@ return {
     event = { "BufReadPost", "BufNewFile" },
     opts = {
       indent = { char = "│" },
-      -- Làm nổi bật khối thụt lề mà con trỏ đang đứng
+      -- Đổi màu đường kẻ của khối thụt lề chứa con trỏ
       scope = {
         enabled = true,
         show_start = false,

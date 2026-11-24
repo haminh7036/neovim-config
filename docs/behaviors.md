@@ -1,79 +1,69 @@
 # Cơ chế hoạt động ngầm (Implicit Behaviors)
 
-Tài liệu mô tả các hành vi tự động và thiết lập ngầm trong cấu hình Neovim nhằm tránh nhầm lẫn trong quá trình sử dụng.
+Tài liệu mô tả các hành vi tự động và cơ chế chạy ngầm trong cấu hình Neovim.
 
 ---
 
-### 1. Tự động lưu tệp (Auto-Save)
-* **Cơ chế:** Kích hoạt qua sự kiện `FocusLost` (chuyển sang cửa sổ ứng dụng khác) và `BufLeave` (chuyển sang buffer khác).
-* **Hành vi:** Mọi thay đổi chưa lưu sẽ tự động ghi xuống ổ đĩa (`update`). Thao tác này kéo theo linter và formatter tự động thực thi nếu tệp có cấu hình tương ứng.
-* **Tệp cấu hình:** [`lua/config/autocmds.lua`](../lua/config/autocmds.lua)
+### 1. Tự động lưu tệp (Auto-Save) và bỏ qua Format/Lint ngầm
+* **Cơ chế:** Kích hoạt qua sự kiện `FocusLost` và `BufLeave` khi buffer đang mở có chỉnh sửa chưa lưu, không phải `readonly` và có `buftype == ""`.
+* **Hành vi:** Đặt biến `vim.g.auto_saving = true` trong lúc gọi `pcall(vim.cmd, "silent! update")`, sau đó đặt lại `false`. Cả `conform.nvim` (`format_on_save`) và `nvim-lint` (`BufWritePost`/`BufReadPost`) đều kiểm tra `vim.g.auto_saving` để bỏ qua format và lint khi đang auto-save ngầm, tránh nhảy con trỏ hoặc gián đoạn khi chuyển buffer. Khi lưu thủ công bằng `:w` hoặc `<C-s>`, formatter và linter vẫn chạy bình thường.
+* **Tệp cấu hình:** [`lua/config/autocmds.lua`](../lua/config/autocmds.lua), [`lua/plugins/formatting.lua`](../lua/plugins/formatting.lua), [`lua/plugins/lint.lua`](../lua/plugins/lint.lua)
 
 ---
 
-### 2. Dán đè vùng chọn giữ nguyên Clipboard
-* **Mặc định Neovim:** Khi bôi đen đoạn văn bản và nhấn `p` để dán đè, nội dung bị thay thế sẽ ghi đè vào clipboard hệ thống.
-* **Cơ chế cấu hình:** Phím `p` trong Visual mode được gán lệnh `["_dP]`, chuyển đoạn văn bản bị thay thế vào black-hole register. Dữ liệu trong clipboard được giữ nguyên để tiếp tục dán nhiều lần.
-* **Tệp cấu hình:** [`lua/config/keymaps.lua`](../lua/config/keymaps.lua)
+### 2. Tự động nhận diện thư mục gốc dự án (`root.lua`) và Session CWD
+* **Cơ chế:** Autocmd trên `BufEnter` và `BufReadPost` xác định root theo 4 tầng `root_markers`:
+  1. Workspace / monorepo: `go.work`, `pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `lerna.json`
+  2. Language root: `composer.json`, `artisan`, `go.mod`, `package.json`, `deno.json`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Cargo.toml`
+  3. Build / config: `requirements.txt`, `Pipfile`, `CMakeLists.txt`, `compile_commands.json`, `Makefile`, `configure.ac`, `meson.build`
+  4. Git fallback: `.git`
+* **Ngoại lệ thư viện ngoài:** Bỏ qua URI ảo (`^%a+://`), `.cargo`, `go/pkg/mod`, `GOROOT`/`GOMODCACHE`, và `node_modules`. Với đường dẫn chứa `vendor/`, giữ nguyên CWD nếu file nằm trong `<cwd>/vendor/`; nếu mở trực tiếp file bên trong `vendor/` khi CWD khác với thư mục dự án, kiểm tra thư mục cha ngay trước `vendor/` có `composer.json` hoặc `go.mod` để đổi CWD về thư mục dự án đó.
+* **Cache & Session:** Kết quả được cache theo buffer qua `vim.b.project_root` kèm `vim.b.project_root_path` (tính lại nếu buffer đổi tên), đồng thời cập nhật `vim.g.last_project_root`. Khi `PersistenceSavePre` chạy, nếu CWD hiện tại khác `vim.g.last_project_root`, session tự chuyển về `last_project_root` trước khi lưu và đóng `nvim-tree`.
+* **Tệp cấu hình:** [`lua/config/root.lua`](../lua/config/root.lua), [`lua/plugins/session.lua`](../lua/plugins/session.lua)
 
 ---
 
-### 3. Biến đổi dữ liệu mở rộng với `Ctrl + a` và `Ctrl + x` (`dial.nvim`)
-* **Mặc định Neovim:** Chỉ hỗ trợ tăng hoặc giảm giá trị số nguyên.
-* **Cơ chế cấu hình:**
-  * Giá trị boolean: Đổi chiều giữa `true` và `false`.
-  * Quy ước đặt tên biến (Casing): Chuyển đổi vòng tròn giữa các định dạng `camelCase` $\rightarrow$ `snake_case` $\rightarrow$ `PascalCase` $\rightarrow$ `SCREAMING_SNAKE_CASE`.
-  * Ngày tháng và số nguyên: Tăng hoặc giảm theo đơn vị chuẩn.
-* **Tệp cấu hình:** [`lua/plugins/dial.lua`](../lua/plugins/dial.lua)
+### 3. Cách ly trạng thái bộ gõ Fcitx5 theo từng Buffer
+* **Cơ chế:** Gọi trực tiếp binary `fcitx5-remote` (hoặc `fcitx-remote`) đồng bộ qua `vim.fn.system({ cmd, ... })` (truyền mảng tham số để không mở shell con).
+* **Hành vi:**
+  * `InsertLeavePre`: Đọc trạng thái IME của buffer hiện tại lưu vào `buffer_states[bufnr]`, rồi ép chuyển về tiếng Anh.
+  * `InsertEnter` / `BufEnter` / `FocusGained`: Khôi phục trạng thái đã lưu của buffer hiện tại (hoặc trạng thái hệ thống ban đầu `initial_state`) nếu đang ở Insert mode; ngược lại ép tắt IME.
+  * `FocusLost` / `VimLeavePre`: Khôi phục `initial_state` của hệ thống bên ngoài Neovim.
+  * `CmdlineLeave` và `<Esc>` ở Normal mode: Ép tắt IME.
+  * **Danh sách bỏ qua:** Tự tắt IME trên các filetype `NvimTree`, `fzf`, `lazy`, `mason`, `checkhealth`, `help` và các buftype `terminal`, `nofile`, `quickfix`, `prompt`.
+* **Tệp cấu hình:** [`lua/config/fcitx5.lua`](../lua/config/fcitx5.lua), [`lua/config/keymaps.lua`](../lua/config/keymaps.lua)
 
 ---
 
-### 4. Vô hiệu hóa tự động nối dòng comment
-* **Mặc định Neovim:** Nhấn `Enter` hoặc `o` trên dòng chú thích sẽ tự động chèn ký tự comment (`//`, `#`...) ở dòng kế tiếp.
-* **Cơ chế cấu hình:** Gỡ bỏ các cờ `c`, `r`, `o` khỏi tùy chọn `formatoptions`. Dòng mới luôn là dòng trống.
-* **Tệp cấu hình:** [`lua/config/autocmds.lua`](../lua/config/autocmds.lua)
+### 4. Mason Bootstrap theo Filetype & Vue Hybrid Mode
+* **Cơ chế:** Khi `nvim-lspconfig` nạp ở `BufReadPre`/`BufNewFile`, Mason làm mới registry và tự cài nhóm gói core (`lua-language-server`, `stylua`, `json-lsp`, `yaml-language-server`). Khi mở buffer thuộc `Go`, `PHP`/`Blade` hoặc `Web`, autocmd `FileType` (chỉ chạy một lần mỗi phiên cho mỗi bundle và bỏ qua khi chạy `--headless`) sẽ cài gói công cụ của ngôn ngữ đó nếu binary nền tảng (`go`, `npm`, `php`, `composer`) tồn tại trong `PATH`.
+* **Vue Hybrid Mode:** `mason-lspconfig` loại trừ `ts_ls` và `volar` khỏi `automatic_enable`. Thay vào đó `vtsls` được cấu hình kèm `@vue/typescript-plugin` (trỏ tới gói `vue-language-server` của Mason) để xử lý TypeScript trong `.vue`, còn `vue_ls` xử lý HTML/CSS và chuyển tiếp yêu cầu TS sang `vtsls`. Khi `vue-language-server` vừa cài xong, callback `on_installed` cấu hình lại `vtsls`, dừng client `vtsls` cũ và kích hoạt lại `FileType`.
+* **Tệp cấu hình:** [`lua/plugins/lsp.lua`](../lua/plugins/lsp.lua), [`lua/plugins/lang/web.lua`](../lua/plugins/lang/web.lua), [`lua/plugins/lang/go.lua`](../lua/plugins/lang/go.lua), [`lua/plugins/lang/php.lua`](../lua/plugins/lang/php.lua)
 
 ---
 
 ### 5. Tự động nhận diện khoảng thụt lề (`guess-indent.nvim`)
-* **Mặc định cấu hình:** `expandtab = true` với độ rộng 2 khoảng trắng (space).
-* **Cơ chế ghi đè:** Khi mở tệp mã nguồn cụ thể, plugin tự động phân tích cú pháp tệp hiện tại. Nếu tệp sử dụng ký tự Tab (như mã nguồn Go) hoặc 4 khoảng trắng (như Python), cấu hình sẽ tự điều chỉnh theo quy chuẩn của tệp đó mà không làm thay đổi thiết lập toàn cục.
-* **Tệp cấu hình:** [`lua/plugins/utilities.lua`](../lua/plugins/utilities.lua)
+* **Mặc định cấu hình:** `expandtab = true` với độ rộng 2 space (`options.lua`).
+* **Cơ chế ghi đè:**
+  * `override_editorconfig = false` (mặc định): nếu `.editorconfig` đã thiết lập `indent_style`, `indent_size` hoặc `tab_width` cho buffer, `guess-indent.nvim` dừng xử lý và giữ nguyên giá trị từ `.editorconfig`.
+  * Khi `.editorconfig` không định nghĩa thụt lề: trên `BufReadPost`, plugin chạy heuristic phân tích khoảng trắng đầu dòng của nội dung file; trên `BufNewFile`, plugin đăng ký một autocmd `BufWritePost` chạy một lần để nhận diện sau lần lưu đầu tiên.
+  * Khi nhận diện Tab (`on_tab_options`), plugin chỉ đặt `expandtab = false` (giữ `tabstop`, `shiftwidth`, `softtabstop` ở `2` theo `options.lua`); khi nhận diện Space (`on_space_options`), plugin đặt `expandtab = true` cùng `tabstop`, `shiftwidth`, `softtabstop` theo số space phát hiện được.
+* **Tệp cấu hình:** [`lua/plugins/utilities.lua`](../lua/plugins/utilities.lua), [`lua/config/options.lua`](../lua/config/options.lua)
 
 ---
 
-### 6. Tự động khởi tạo thư mục cha khi lưu tệp
-* **Cơ chế:** Trước khi ghi tệp (`BufWritePre`), nếu đường dẫn thư mục chứa tệp chưa tồn tại, Neovim tự động thực thi lệnh tạo thư mục đệ quy (`mkdir -p`).
-* **Hành vi:** Lưu tệp vào đường dẫn mới (ví dụ: `:w internal/handler/user.go`) không gặp lỗi thiếu thư mục.
-* **Tệp cấu hình:** [`lua/config/autocmds.lua`](../lua/config/autocmds.lua)
-
----
-
-### 7. Cách ly trạng thái bộ gõ Fcitx5 theo từng Buffer
-* **Cơ chế:** Giao tiếp trực tiếp với daemon `fcitx5-remote` qua socket Libuv.
-* **Hành vi:**
-  * Thoát khỏi Insert mode (`Esc`): Bộ gõ tự động chuyển về tiếng Anh để thực thi lệnh Normal mode.
-  * Quay lại Insert mode: Tự động khôi phục trạng thái bộ gõ trước đó của riêng buffer hiện tại.
-  * Cửa sổ tiện ích: Cưỡng chế tắt bộ gõ tiếng Việt trên các cửa sổ `NvimTree`, `fzf-lua`, `lazy`, `mason`.
-* **Tệp cấu hình:** [`lua/config/fcitx5.lua`](../lua/config/fcitx5.lua)
-
----
-
-### 8. Tự động đóng cặp dấu ngoặc và dấu nháy (`nvim-autopairs`)
-* **Cơ chế:** Kích hoạt khi chuyển vào Insert mode.
-* **Hành vi:** Khi gõ mở ngoặc `(`, `[`, `{` hoặc dấu nháy `'`, `"`, `` ` ``, Neovim tự động chèn ký tự đóng tương ứng và đặt con trỏ ở giữa. Khi nhấn `Backspace` lúc con trỏ nằm giữa cặp ngoặc rỗng, cả hai ký tự mở và đóng đều được xóa đồng thời.
-* **Tệp cấu hình:** [`lua/plugins/utilities.lua`](../lua/plugins/utilities.lua)
-
----
-
-### 9. Hiệu ứng cuộn màn hình (`neoscroll.nvim`)
-* **Cơ chế:** Can thiệp vào các phím cuộn trang chuẩn của Vim (`Ctrl + u`, `Ctrl + d`, `Ctrl + b`, `Ctrl + f`, `zt`, `zz`, `zb`).
-* **Hành vi:** Thay vì nhảy tức thì giữa các vị trí dòng, con trỏ và khung nhìn được dịch chuyển với hàm gia tốc bậc hai (quadratic easing). Con trỏ được tạm thời ẩn đi trong quá trình cuộn để tránh nhấp nháy giao diện.
-* **Tệp cấu hình:** [`lua/plugins/neoscroll.lua`](../lua/plugins/neoscroll.lua)
-
----
-
-### 10. Hiển thị đường kẻ thụt lề và phạm vi khối lệnh (`indent-blankline.nvim`)
-* **Cơ chế:** Sử dụng ký tự thanh dọc (`│`) tại các mốc thụt lề của buffer.
-* **Hành vi:** Kết hợp với cú pháp Treesitter để xác định khối mã nguồn (function, if, for...) mà con trỏ đang đứng, sau đó đổi màu đường kẻ tương ứng để đánh dấu phạm vi (scope) của khối đó.
-* **Tệp cấu hình:** [`lua/plugins/indent-blankline.lua`](../lua/plugins/indent-blankline.lua)
+### 6. Các Autocmd & Chỉnh sửa văn bản khác
+* **Khôi phục vị trí con trỏ (`last_loc`):** Trên `BufReadPost`, đọc mark `'"'` và đặt lại vị trí con trỏ lần cuối đóng file (chạy một lần mỗi buffer qua `vim.b.last_loc`, bỏ qua `gitcommit` và `gitrebase`).
+* **Highlight khi copy (`highlight_yank`):** Trên `TextYankPost`, tô sáng vùng vừa copy bằng nhóm highlight `IncSearch` trong `150ms` qua `vim.hl.on_yank`.
+* **Reload file từ đĩa (`checktime` & `FileChangedShellPost`):** Trên `FocusGained`, `TermClose`, `TermLeave` (khi `buftype ~= "nofile"`), chạy `checktime`; khi file trên đĩa thay đổi và buffer được nạp lại, gửi thông báo qua `vim.notify`.
+* **Tự tạo thư mục cha (`auto_create_dir`):** Trên `BufWritePre` (bỏ qua URI ảo), gọi `vim.fn.mkdir(..., "p")` để tạo các thư mục cha còn thiếu trước khi ghi file.
+* **Cân bằng cửa sổ khi resize (`resize_splits`):** Trên `VimResized`, chạy `noautocmd tabdo wincmd =` và quay lại tab hiện tại bằng `noautocmd tabnext`, tránh kích hoạt các autocmd chuyển cửa sổ trong lúc cân bằng layout.
+* **Đóng cửa sổ tài liệu bằng `q` (`close_with_q`):** Đặt `buflisted = false` và gán `q` -> `<cmd>close<cr>` cho `PlenaryTestPopup`, `checkhealth`, `help`, `man`, `notify`, `qf`, `query`, `startuptime`, `tsplayground`.
+* **Vô hiệu hóa tự nối comment (`disable_auto_comment`):** Gỡ cờ `c`, `r`, `o` khỏi `formatoptions` trên `FileType` để không tự chèn tiền tố comment khi xuống dòng.
+* **Dán đè giữ nguyên clipboard:** Phím `p` ở Visual mode chạy `"_dP`, đưa đoạn văn bản bị thay thế vào black-hole register để giữ nguyên nội dung clipboard.
+* **Biến đổi giá trị (`dial.nvim`):** `Ctrl + a` / `Ctrl + x` (và `g Ctrl + a` / `g Ctrl + x` ở Visual mode) hỗ trợ số thập phân, hex, ngày (`%Y-%m-%d`, `%Y/%m/%d`), semver, chuyển vòng casing (`camelCase` -> `snake_case` -> `PascalCase` -> `SCREAMING_SNAKE_CASE`), `true`/`false`, `&&`/`||`, `==`/`!=`.
+* **Tự đóng ngoặc & thẻ tag:** `nvim-autopairs` đóng cặp ngoặc/dấu nháy khi gõ trong Insert mode; `nvim-ts-autotag` tự đóng và đổi tên thẻ HTML/JSX/Vue/Blade/PHP theo Treesitter.
+* **Cuộn màn hình (`neoscroll.nvim`):** `<C-b>`, `<C-f>`, `<C-y>`, `<C-e>`, `zt`, `zz`, `zb` dùng easing bậc hai của `neoscroll`; `<C-u>` và `<C-d>` chạy hàm `ctrl_u`/`ctrl_d` với `info = "center"` để `post_hook` thực hiện `zz` sau khi cuộn xong.
+* **Hiển thị đường kẻ thụt lề (`indent-blankline.nvim`):** Hiển thị ký tự `│` theo độ thụt lề và đổi màu scope theo node Treesitter chứa con trỏ.
+* **Ẩn Diagnostics khi có Git Conflict (`git-conflict.nvim`):** Giữ `disable_diagnostics = false` trong cấu hình plugin (tránh lỗi gọi `vim.diagnostic.disable()` đã bị gỡ ở Neovim 0.12) và tự tắt/bật diagnostics theo buffer qua `vim.diagnostic.enable(false/true, { bufnr = bufnr })` trên các event `GitConflictDetected` / `GitConflictResolved`.
+* **Hiển thị file ẩn trong `nvim-tree`:** Đặt `filters.git_ignored = true`, `filters.dotfiles = false`, `filters.custom = { "^\\.git$" }`, `filters.exclude = { ".env", ".env.*" }` để hiện các dotfile cấu hình, ẩn thư mục `.git`, ẩn các mục trong `.gitignore` nhưng vẫn giữ file `.env` hiển thị.
