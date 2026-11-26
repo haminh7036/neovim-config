@@ -10,7 +10,7 @@ File này là bản chính (`AGENTS.md`, chuẩn dùng chung cho nhiều agent C
 
 ## Plugin
 - **[Hiệu năng]**: Khi có nhiều plugin cùng chức năng, ưu tiên plugin hiệu năng cao viết bằng ngôn ngữ biên dịch (Rust, Go, C, C++) — ví dụ blink.cmp, fzf-lua. Chỉ chọn plugin thuần Lua/VimScript khi không có lựa chọn tương đương.
-- **[Cấu trúc]**: Mỗi plugin nằm trong một file riêng dưới `lua/plugins/`, `return` một bảng spec lazy.nvim; các workflow theo ngôn ngữ nằm dưới `lua/plugins/lang/` (`go.lua`, `php.lua`, `web.lua`) để mở rộng spec nền qua `opts`. Ưu tiên lazy-load qua `event`/`cmd`/`keys`; mọi keymap khai báo kèm `desc`.
+- **[Cấu trúc]**: Mỗi plugin nằm trong một file riêng dưới `lua/plugins/`, `return` một bảng spec lazy.nvim; các workflow theo ngôn ngữ nằm dưới `lua/plugins/lang/` (`go.lua`, `php.lua`, `sql.lua`, `web.lua`) để mở rộng spec nền qua `opts`. Ưu tiên lazy-load qua `event`/`cmd`/`keys`; mọi keymap khai báo kèm `desc`.
 - **[Lazy Lock]**: Thêm plugin bằng `Lazy! install` (chỉ cài plugin mới), tránh `Lazy! sync` vì nó bump commit của các plugin khác ngoài ý muốn. Giữ thay đổi trong `lazy-lock.json` tối thiểu — nếu lỡ chạy `sync`, kiểm tra `git diff lazy-lock.json` và loại bỏ mọi dòng bump ngoài ý muốn trước khi commit.
 
 ## Code Style

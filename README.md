@@ -1,6 +1,6 @@
 # Neovim Configuration (v0.12+)
 
-Cấu hình Neovim cá nhân dùng Native LSP API với 3 workflow chính (`Go`, `PHP`, `Web` JS/React/Vue):
+Cấu hình Neovim cá nhân dùng Native LSP API với 4 workflow chính (`Go`, `PHP`, `Web` JS/React/Vue, `SQL`):
 * **Giao diện**: Catppuccin Mocha, cấu hình diagnostics inline, statusline (`lualine.nvim`) và bufferline (`bufferline.nvim`).
 * **LSP & Autocomplete**: Native LSP (`vim.lsp.config`, `vim.lsp.enable`) kết hợp `blink.cmp` (engine completion viết bằng Rust) và `SchemaStore.nvim` cho JSON/YAML.
 * **Bộ gõ Fcitx5**: Tự động tắt bộ gõ tiếng Việt khi thoát Insert mode (`<Esc>`), lưu và khôi phục trạng thái theo từng buffer.
@@ -19,7 +19,7 @@ Cấu hình Neovim cá nhân dùng Native LSP API với 3 workflow chính (`Go`,
 | [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter) + C compiler (`gcc`/`clang`) | Có | `nvim-treesitter` (nhánh `main`) biên dịch parser khi cài |
 | `curl`, `tar`, `unzip`, `gzip` | Có | Mason tải công cụ; `blink.cmp` tải binary Rust dựng sẵn |
 | [Node.js](https://github.com/nodejs/node) + `npm` | Có (cho JSON/YAML, Web, PHP LSP) | Mason cài `json-lsp`, `yaml-language-server`, `vtsls`, `vue-language-server`, `eslint-lsp`, `tailwindcss-language-server`, `prettierd`, `intelephense`, `blade-formatter`, chạy `php-debug-adapter` |
-| [Go](https://github.com/golang/go) | Có (cho Go workflow) | Mason cài `gopls`, `delve`, `goimports`, `gofumpt` |
+| [Go](https://github.com/golang/go) | Có (cho Go workflow và `sqls`) | Mason cài `gopls`, `delve`, `goimports`, `gofumpt`, `sqls` |
 | [PHP](https://www.php.net/) + [Composer](https://getcomposer.org/) | Không (chỉ khi dùng PHP tooling) | `pint` yêu cầu `composer`; `php-cs-fixer` và `phpstan` yêu cầu `php` |
 | [Nerd Font](https://github.com/ryanoasis/nerd-fonts) | Có | Icon của `nvim-web-devicons`, `blink.cmp`, statusline, bufferline |
 | [fd](https://github.com/sharkdp/fd) | Không | `fzf-lua` ưu tiên `fd` để liệt kê file; không có thì dùng `rg` |
@@ -48,7 +48,7 @@ nvim
 
 Không cần chạy `MasonInstall` thủ công:
 * Khi khởi động LSP lần đầu, Mason tự cài nhóm công cụ core (`lua-language-server`, `stylua`, `json-lsp`, `yaml-language-server`).
-* Lần đầu mở file thuộc `Go`, `PHP`/`Blade` hoặc `Web` (`JS`/`TS`/`JSX`/`TSX`/`Vue`/`HTML`/`CSS`/`SCSS`), Mason tự cài gói công cụ của ngôn ngữ đó nếu binary nền tảng (`go`, `npm`, `php`, `composer`) đã có trong `PATH` (nếu thiếu sẽ hiện cảnh báo một lần và bỏ qua gói phụ thuộc).
+* Lần đầu mở file thuộc `Go`, `PHP`/`Blade`, `Web` (`JS`/`TS`/`JSX`/`TSX`/`Vue`/`HTML`/`CSS`/`SCSS`) hoặc `SQL` (`sql`/`mysql`), Mason tự cài gói công cụ của ngôn ngữ đó nếu binary nền tảng (`go`, `npm`, `php`, `composer`) đã có trong `PATH` (nếu thiếu sẽ hiện cảnh báo một lần và bỏ qua gói phụ thuộc).
 
 ---
 
@@ -73,6 +73,7 @@ Không cần chạy `MasonInstall` thủ công:
         └── lang/           # Cấu hình bổ sung theo từng ngôn ngữ
             ├── go.lua      # Treesitter, gopls, goimports/gofumpt, golangci-lint, delve
             ├── php.lua     # Treesitter, intelephense, pint/php-cs-fixer/blade-formatter, phpstan, Xdebug
+            ├── sql.lua     # Treesitter, postgres_lsp, sqls, sqruff LSP (lint + format)
             └── web.lua     # Treesitter, nvim-ts-autotag, vtsls + vue_ls (Hybrid), eslint, tailwindcss, prettierd
 ```
 
@@ -95,9 +96,10 @@ Không cần chạy `MasonInstall` thủ công:
    - `nvim-treesitter-context`: Ghim tối đa 3 dòng ngữ cảnh khai báo (`function`, `if`, `for`, `class`...) ở đầu cửa sổ.
    - `root.lua`: Nhận diện thư mục gốc dự án theo 4 tầng marker (Workspace/monorepo -> Language root -> Build/config -> `.git`), bỏ qua URI ảo, `.cargo`, `go/pkg/mod`, `GOROOT`/`GOMODCACHE`, `node_modules` và xử lý riêng thư mục `vendor/`.
 
-3. **3 Workflow Ngôn ngữ**:
+3. **4 Workflow Ngôn ngữ**:
    - **Go (`lua/plugins/lang/go.lua`)**: `gopls` (`staticcheck`, `shadow`, Inlay Hints, `usePlaceholders`), format bằng `goimports` + `gofumpt`, lint bằng `golangci-lint`, debug với `nvim-dap-go` + `delve`.
    - **PHP & Laravel Blade (`lua/plugins/lang/php.lua`)**: `intelephense` (tắt telemetry), parser `php`/`php_only`/`phpdoc`/`blade`, comment Blade qua `ts-comments.nvim` (`{{-- %s --}}`), format bằng `pint` (fallback `php_cs_fixer`) và `blade-formatter`, lint bằng `phpstan` (`--memory-limit=2G`), debug Xdebug cổng `9003` (Local và Docker `/var/www/html`).
+   - **SQL (`lua/plugins/lang/sql.lua`)**: parser `sql` (dùng chung cho cả filetype `sql` và `mysql`), `postgres_lsp` cho dự án PostgreSQL có file `postgres-language-server.jsonc` (completion, hover, typecheck, lint migration), `sqls` cho các dự án SQL khác như MySQL/SQLite (tự nhận `.sqls.yml` ở thư mục gốc dự án qua cờ `-config`, nếu không có sẽ dùng `~/.config/sqls/config.yml`, và tự bỏ qua attach trên buffer `sql` khi dự án dùng `postgres_lsp`), `sqruff` LSP cho lint diagnostics và format (đọc dialect và rule từ `.sqruff` nếu có).
    - **Web JS/React/Vue (`lua/plugins/lang/web.lua`)**: `vtsls` kết hợp `vue_ls` ở chế độ Hybrid (`@vue/typescript-plugin`, tự loại trừ `ts_ls` và `volar` khỏi `automatic_enable`), `eslint`, `tailwindcss`, format bằng `prettierd`/`prettier`, tự đóng/đổi thẻ HTML/JSX/Vue/Blade qua `nvim-ts-autotag`.
 
 4. **Giao diện & Điều hướng**:

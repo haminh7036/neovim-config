@@ -60,6 +60,8 @@ return {
         { "json-lsp", bin = "npm" },
         { "yaml-language-server", bin = "npm" },
       },
+      -- Khai báo tên binary tường minh cho server dùng cmd dạng hàm khi kiểm tra PATH ngoài Mason
+      server_bins = {},
       mason_bundles = {},
     },
     config = function(_, opts)
@@ -99,9 +101,13 @@ return {
 
       -- Bật thêm các server đã có binary trong PATH hệ thống ngoài Mason
       for server_name in pairs(opts.servers or {}) do
-        local cfg = vim.lsp.config[server_name]
-        if cfg and type(cfg.cmd) == "table" and cfg.cmd[1] and vim.fn.executable(cfg.cmd[1]) == 1 then
-          vim.lsp.enable(server_name)
+        if not vim.lsp.is_enabled(server_name) then
+          local cfg = vim.lsp.config[server_name]
+          local bin = (opts.server_bins and opts.server_bins[server_name])
+            or (cfg and type(cfg.cmd) == "table" and cfg.cmd[1] or nil)
+          if bin and vim.fn.executable(bin) == 1 then
+            vim.lsp.enable(server_name)
+          end
         end
       end
 

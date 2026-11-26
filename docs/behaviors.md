@@ -35,10 +35,11 @@ Tài liệu mô tả các hành vi tự động và cơ chế chạy ngầm tron
 
 ---
 
-### 4. Mason Bootstrap theo Filetype & Vue Hybrid Mode
-* **Cơ chế:** Khi `nvim-lspconfig` nạp ở `BufReadPre`/`BufNewFile`, Mason làm mới registry và tự cài nhóm gói core (`lua-language-server`, `stylua`, `json-lsp`, `yaml-language-server`). Khi mở buffer thuộc `Go`, `PHP`/`Blade` hoặc `Web`, autocmd `FileType` (chỉ chạy một lần mỗi phiên cho mỗi bundle và bỏ qua khi chạy `--headless`) sẽ cài gói công cụ của ngôn ngữ đó nếu binary nền tảng (`go`, `npm`, `php`, `composer`) tồn tại trong `PATH`.
+### 4. Mason Bootstrap theo Filetype, Vue Hybrid Mode & SQL theo dự án
+* **Cơ chế:** Khi `nvim-lspconfig` nạp ở `BufReadPre`/`BufNewFile`, Mason làm mới registry và tự cài nhóm gói core (`lua-language-server`, `stylua`, `json-lsp`, `yaml-language-server`). Khi mở buffer thuộc `Go`, `PHP`/`Blade`, `SQL` hoặc `Web`, autocmd `FileType` (chỉ chạy một lần mỗi phiên cho mỗi bundle và bỏ qua khi chạy `--headless`) sẽ cài gói công cụ của ngôn ngữ đó nếu binary nền tảng (`go`, `npm`, `php`, `composer`) tồn tại trong `PATH`.
 * **Vue Hybrid Mode:** `mason-lspconfig` loại trừ `ts_ls` và `volar` khỏi `automatic_enable`. Thay vào đó `vtsls` được cấu hình kèm `@vue/typescript-plugin` (trỏ tới gói `vue-language-server` của Mason) để xử lý TypeScript trong `.vue`, còn `vue_ls` xử lý HTML/CSS và chuyển tiếp yêu cầu TS sang `vtsls`. Khi `vue-language-server` vừa cài xong, callback `on_installed` cấu hình lại `vtsls`, dừng client `vtsls` cũ và kích hoạt lại `FileType`.
-* **Tệp cấu hình:** [`lua/plugins/lsp.lua`](../lua/plugins/lsp.lua), [`lua/plugins/lang/web.lua`](../lua/plugins/lang/web.lua), [`lua/plugins/lang/go.lua`](../lua/plugins/lang/go.lua), [`lua/plugins/lang/php.lua`](../lua/plugins/lang/php.lua)
+* **SQL theo từng dự án:** `postgres_lsp` chỉ kích hoạt trên buffer `sql` khi thư mục gốc có `postgres-language-server.jsonc` (và nhường nếu dự án con có `.sqls.yml` nằm sâu hơn); khi `postgres_lsp` được chọn, `sqls` bỏ qua attach trên buffer `sql` để tránh chạy trùng 2 LSP. Với các dự án khác (MySQL, SQLite, hoặc buffer `mysql`), `sqls` khởi chạy `sqls -config <root>/.sqls.yml` nếu có `.sqls.yml` (với `cwd` tại thư mục gốc để đường dẫn SQLite tương đối hoạt động đúng), ngược lại dùng `~/.config/sqls/config.yml`. Cả 3 SQL LSP đều bỏ qua buffer URI ảo (`diffview://`, `fugitive://`...); riêng `postgres_lsp` và `sqruff` bỏ qua thêm buffer chưa có đường dẫn file (tránh lỗi panic đường dẫn rỗng của `sqruff`). `postgres_lsp` và `sqls` tắt capability formatting trong `on_init` để nhường định dạng SQL cho `sqruff` LSP với `timeout_by_ft` là `2000ms` trong `conform.nvim`.
+* **Tệp cấu hình:** [`lua/plugins/lsp.lua`](../lua/plugins/lsp.lua), [`lua/plugins/lang/web.lua`](../lua/plugins/lang/web.lua), [`lua/plugins/lang/go.lua`](../lua/plugins/lang/go.lua), [`lua/plugins/lang/php.lua`](../lua/plugins/lang/php.lua), [`lua/plugins/lang/sql.lua`](../lua/plugins/lang/sql.lua)
 
 ---
 
