@@ -171,7 +171,7 @@ Các phím tắt LSP gắn trực tiếp vào buffer khi có LSP client kết n�
 ---
 
 ### 8. Debug (DAP)
-Hỗ trợ Delve cho Go (`nvim-dap-go`) và Xdebug cổng `9003` cho PHP (`php-debug-adapter`).
+Hỗ trợ GDB native DAP (`gdb --interpreter=dap`) cho C/C++, Delve cho Go (`nvim-dap-go`) và Xdebug cổng `9003` cho PHP (`php-debug-adapter`).
 
 | Phím tắt | Chức năng | Chế độ |
 | :--- | :--- | :--- |
